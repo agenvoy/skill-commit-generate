@@ -1,5 +1,7 @@
 # commit-generate - 架構
 
+最後更新：2026-11-30
+
 > 返回 [README](./README.zh.md)
 
 ## 概覽
@@ -41,7 +43,7 @@ graph TB
 
 ## Module: 跨主題偵測
 
-判斷單次 diff 是否混雜無關意圖，命中則輸出拆分建議。
+判斷單次 diff 是否混雜無關意圖；命中且各主題可各自單獨 build 才輸出拆分建議。
 
 ```mermaid
 graph TB
@@ -49,9 +51,11 @@ graph TB
         A[接收 diff] --> B{觸及 2 個以上主要 Tag?}
         A --> C{橫跨 2 個以上無關模組?}
         A --> D{包含 3 個以上無關主題?}
-        B -->|任一為是| E[標記為跨主題]
-        C -->|任一為是| E
-        D -->|任一為是| E
+        B -->|任一為是| X{各主題可單獨 build?}
+        C -->|任一為是| X
+        D -->|任一為是| X
+        X -->|是| E[標記為跨主題]
+        X -->|否| F
         B -->|皆為否| F[標記為單一主題]
         C -->|皆為否| F
         D -->|皆為否| F
@@ -81,15 +85,16 @@ graph TB
 
 ## Module: 輸出格式
 
-以單一 Tag 組出英文 subject 與繁體中文 body。
+以單一 Tag 與主要模組 Scope 組出英文 subject 與繁體中文 body；跨模組或全域調整省略 Scope。
 
 ```mermaid
 graph LR
     subgraph Format[輸出格式]
-        T[Tag] --> EN[英文 subject<br/>imperative、≤ 72 字元]
-        T --> ZH[繁體中文 body<br/>動詞開頭、≤ 50 字]
+        T[Tag] --> S[Scope<br/>沿用既有 log 模組名]
+        S --> EN[英文 subject<br/>imperative、≤ 72 字元]
+        S --> ZH[繁體中文 body<br/>動詞開頭、≤ 50 字]
     end
-    EN --> Msg[tag: English description<br/>tag: 中文描述]
+    EN --> Msg["tag(Scope): English description<br/>tag(Scope): 中文描述"]
     ZH --> Msg
 ```
 
@@ -133,11 +138,11 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> ScanBreaking
-    ScanBreaking --> Breaking: 命中 Breaking 訊號
+    ScanBreaking --> Breaking: 對外契約失效且無相容路徑
     ScanBreaking --> ScanSecurity: 未命中
     ScanSecurity --> Security: 命中 Security 訊號
     ScanSecurity --> MatchIntent: 未命中
-    MatchIntent --> Resolved: 依優先序選出 Tag
+    MatchIntent --> Resolved: 依使用者感受與優先序選出 Tag
     Breaking --> Resolved
     Security --> Resolved
     Resolved --> [*]

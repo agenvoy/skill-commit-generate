@@ -1,5 +1,7 @@
 # commit-generate - Architecture
 
+Last updated: 2026-11-30
+
 > Back to [README](../README.md)
 
 ## Overview
@@ -41,7 +43,7 @@ graph TB
 
 ## Module: Multi-Topic Detection
 
-Decides whether a single diff mixes unrelated intents and, if so, emits a split recommendation.
+Decides whether a single diff mixes unrelated intents; emits a split recommendation only when each topic builds on its own.
 
 ```mermaid
 graph TB
@@ -49,9 +51,11 @@ graph TB
         A[Receive diff] --> B{Touches 2+ primary tags?}
         A --> C{Spans 2+ unrelated modules?}
         A --> D{Contains 3+ unrelated topics?}
-        B -->|Any true| E[Mark as multi-topic]
-        C -->|Any true| E
-        D -->|Any true| E
+        B -->|Any true| X{Each topic builds alone?}
+        C -->|Any true| X
+        D -->|Any true| X
+        X -->|Yes| E[Mark as multi-topic]
+        X -->|No| F
         B -->|All false| F[Mark as single-topic]
         C -->|All false| F
         D -->|All false| F
@@ -81,15 +85,16 @@ graph TB
 
 ## Module: Output Format
 
-Builds the English subject and Traditional Chinese body from a single tag.
+Builds the English subject and Traditional Chinese body from a single tag and the main module scope; cross-module or global changes omit the scope.
 
 ```mermaid
 graph LR
     subgraph Format[Output Format]
-        T[Tag] --> EN[English subject<br/>imperative, ≤ 72 chars]
-        T --> ZH[Traditional Chinese body<br/>verb-first, ≤ 50 chars]
+        T[Tag] --> S[Scope<br/>module name from existing log]
+        S --> EN[English subject<br/>imperative, ≤ 72 chars]
+        S --> ZH[Traditional Chinese body<br/>verb-first, ≤ 50 chars]
     end
-    EN --> Msg[tag: English description<br/>tag: 中文描述]
+    EN --> Msg["tag(Scope): English description<br/>tag(Scope): 中文描述"]
     ZH --> Msg
 ```
 
@@ -133,11 +138,11 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> ScanBreaking
-    ScanBreaking --> Breaking: Breaking signal hit
+    ScanBreaking --> Breaking: External contract broken, no compat path
     ScanBreaking --> ScanSecurity: No hit
     ScanSecurity --> Security: Security signal hit
     ScanSecurity --> MatchIntent: No hit
-    MatchIntent --> Resolved: Pick tag by priority
+    MatchIntent --> Resolved: Pick tag by user impact and priority
     Breaking --> Resolved
     Security --> Resolved
     Resolved --> [*]
